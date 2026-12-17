@@ -1,0 +1,61 @@
+$ ./edge_cases | cat -A
+[-2147483648|2147483647]$
+[-2147483648|2147483647]$
+1) INT_MIN/INT_MAX     _printf=25 printf=25$
+abc  <- 2) trailing % _printf=-1$
+  <- 2) trailing % printf=-1$
+[1][% d][2]$
+[1][ 2][3]$
+3) va_list misalignment _printf=12 printf=11$
+[%K][%!]$
+[%K][%!]$
+4) unknown specifiers  _printf=9 printf=9$
+[(null)]$
+[(null)]$
+5) NULL string         _printf=9 printf=9$
+^@^@$
+6) NUL char           _printf=1 printf=1$
+7) NULL format         _printf=-1$
+
+$ ./write_error
+literal only : -6 (expected -1)
+mostly %s   : 49 (expected -1)
+mixed        : 9 (expected -1)
+
+$ strace -c -e trace=write ./syscalls
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+  0.00    0.000000           0        36           write
+------ ----------- ----------- --------- --------- ----------------
+100.00    0.000000           0        36           total
+
+$ valgrind --leak-check=full ./edge_cases
+==724==   total heap usage: 1 allocs, 1 frees, 4,096 bytes allocated
+==724== All heap blocks were freed -- no leaks are possible
+==724== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+
+$ gcc -fsanitize=address,undefined ... && ./edge_cases
+exit=0 sanitizer messages: 1
+
+$ ./tests_main | cat   (original tests/main.c, stdout is a pipe)
+abc$
+A and (null)$
+%$
+%!$
+%K$
+^@abc$
+4 4$
+A and (null)$
+13 13$
+%$
+2 2$
+%!$
+3 3$
+%K$
+3 3$
+^@$
+1 1$
+-1$
+-1$
+
+gcc: gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0; glibc: ldd (Ubuntu GLIBC 2.39-0ubuntu8.12) 2.39
